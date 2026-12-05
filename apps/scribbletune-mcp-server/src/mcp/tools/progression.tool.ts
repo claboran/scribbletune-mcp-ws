@@ -50,8 +50,12 @@ export class ProgressionTool {
 
     return {
       degrees,
+      progression: degrees.join(' '),
       chordNames,
-      hint: 'Pass chordNames as the "progression" parameter of generate-clip with command=chord or command=arp.',
+      hint:
+        'Pass "progression" (the Roman numeral degrees) as the "progression" parameter of ' +
+        'generate-clip with command=chord or command=arp. chordNames is for reference only; ' +
+        'generate-clip does not accept chord names.',
     };
   }
 }

@@ -65,6 +65,18 @@ export class ScribbletunService {
       throw new Error(`"progression" is required for command="${command}"`);
     }
 
+    // Forms scribbletune can both resolve and render ("III+" resolves to an
+    // augmented chord name that clip() rejects, so it is not accepted).
+    const romanDegree = /^(i|ii|iii|iv|v|vi|vii)°?7?$/i;
+    const invalid = prog.trim().split(/\s+/).filter((d) => !romanDegree.test(d));
+    if (invalid.length > 0) {
+      throw new Error(
+        `"progression" must be Roman numeral scale degrees such as "I IV V ii" or "i iv v", ` +
+          `not chord names. Invalid: ${invalid.join(' ')}. ` +
+          `Use the "progression" value returned by get-progression.`,
+      );
+    }
+
     const chords = getChordsByProgression(`${root} ${mode}`, prog);
 
     if (command === 'arp') {

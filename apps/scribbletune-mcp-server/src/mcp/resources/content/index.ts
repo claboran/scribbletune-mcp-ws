@@ -31,11 +31,11 @@ and returns an array of note events used by \`midi()\` to write the file.
 
 | Param | Type | Default | Description |
 |-------|------|---------|-------------|
-| \`notes\` | string \| string[] | required | Notes to play. See **Notes & Patterns** doc. |
+| \`notes\` | string \\| string[] | required | Notes to play. See **Notes & Patterns** doc. |
 | \`pattern\` | string | required | Rhythm pattern. See **Notes & Patterns** doc. |
 | \`subdiv\` | string | \`'4n'\` | Duration of each \`x\` step. |
 | \`shuffle\` | boolean | \`false\` | Randomises note order. |
-| \`sizzle\` | boolean \| string | — | Velocity envelope: \`'sin'\`, \`'cos'\`, \`'rampUp'\`, \`'rampDown'\` |
+| \`sizzle\` | boolean \\| string | — | Velocity envelope: \`'sin'\`, \`'cos'\`, \`'rampUp'\`, \`'rampDown'\` |
 | \`sizzleReps\` | number | — | How many times the sizzle envelope repeats over the pattern. |
 | \`accent\` | string | — | Secondary pattern marking accented beats with \`x\` and non-accented with \`-\`. |
 | \`amp\` | number | \`100\` | **Peak** MIDI velocity (0–127). When sizzle is active this is the envelope ceiling. Use 70–100. |

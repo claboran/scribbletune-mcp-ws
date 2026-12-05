@@ -15,7 +15,7 @@ import { ApiBody, ApiConsumes, ApiOperation, ApiParam, ApiResponse, ApiTags } fr
 import { ConfigType } from '@nestjs/config';
 import type { Response } from 'express';
 import { ClipsService } from './clips.service';
-import { SaveClipResponseDto } from './clips.dto';
+import { SaveClipResponseSchema, type SaveClipResponseDto } from './clips.dto';
 import { redisConfig } from '../config/redis.config';
 
 @ApiTags('clips')
@@ -39,7 +39,7 @@ export class ClipsController {
       },
     },
   })
-  @ApiResponse({ status: 201, type: SaveClipResponseDto })
+  @ApiResponse({ status: 201, description: 'Clip stored', standardSchema: SaveClipResponseSchema })
   async save(@UploadedFile() file: Express.Multer.File): Promise<SaveClipResponseDto> {
     const { id, key } = await this.clips.save(file.buffer);
     const downloadUrl = `${this.cfg.publicUrl}/clips/${id}`;

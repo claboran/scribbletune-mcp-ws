@@ -8,6 +8,4 @@ module.exports = {
   moduleFileExtensions: ['ts', 'js', 'html'],
   coverageDirectory: '../../coverage/apps/scribbletune-midi-store',
   testTimeout: 60_000,
-  // uuid v13+ ships ESM-only; transform it so Jest (CommonJS) can consume it
-  transformIgnorePatterns: ['node_modules/(?!(uuid)/)'],
 };

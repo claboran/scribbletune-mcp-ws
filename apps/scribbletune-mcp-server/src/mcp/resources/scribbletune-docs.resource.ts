@@ -1,5 +1,4 @@
-import { Injectable } from '@nestjs/common';
-import { Resource } from '@rekog/mcp-nest';
+import { McpController, Resource } from '@rekog/mcp-nest';
 import {
   DOC_OVERVIEW,
   DOC_CLIP,
@@ -12,7 +11,7 @@ import {
 
 const MIME = 'text/markdown';
 
-@Injectable()
+@McpController()
 export class ScribbletunDocsResource {
   @Resource({ uri: 'scribbletune://docs/overview', name: 'Overview', mimeType: MIME })
   getOverview() {

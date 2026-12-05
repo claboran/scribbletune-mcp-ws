@@ -63,6 +63,14 @@
           "buildTarget": "scribbletune-midi-store:build:production"
         }
       }
+    },
+    "test": {
+      "options": {
+        "env": {
+          "...": true,
+          "NODE_OPTIONS": "--experimental-vm-modules"
+        }
+      }
     }
   }
 }

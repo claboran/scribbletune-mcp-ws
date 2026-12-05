@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
-import { Tool } from '@rekog/mcp-nest';
+import { UseFilters } from '@nestjs/common';
+import { Payload } from '@nestjs/microservices';
+import { McpController, McpExceptionFilter, Tool } from '@rekog/mcp-nest';
 import { z } from 'zod';
 import { ScribbletunService } from '../../scribbletune/scribbletune.service';
 
@@ -26,7 +27,8 @@ const ProgressionSchema = z.object({
     .describe('Number of chords when generating randomly'),
 });
 
-@Injectable()
+@McpController()
+@UseFilters(McpExceptionFilter)
 export class ProgressionTool {
   constructor(private readonly scribbletun: ScribbletunService) {}
 
@@ -38,7 +40,7 @@ export class ProgressionTool {
       'Not needed for basslines or melodic riffs (command=riff).',
     parameters: ProgressionSchema,
   })
-  getProgression(params: z.infer<typeof ProgressionSchema>) {
+  getProgression(@Payload() params: z.infer<typeof ProgressionSchema>) {
     const { degrees, chordNames } = this.scribbletun.resolveProgression(
       params.root,
       params.mode,

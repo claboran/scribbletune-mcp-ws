@@ -69,6 +69,14 @@
       "options": {
         "command": "npx @modelcontextprotocol/inspector http://localhost:3000/mcp"
       }
+    },
+    "test": {
+      "options": {
+        "env": {
+          "...": true,
+          "NODE_OPTIONS": "--experimental-vm-modules"
+        }
+      }
     }
   }
 }

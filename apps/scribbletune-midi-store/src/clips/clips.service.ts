@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigType } from '@nestjs/config';
 import Redis from 'ioredis';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'node:crypto';
 import { redisConfig } from '../config/redis.config';
 
 export const REDIS_CLIENT = 'REDIS_CLIENT';
@@ -16,7 +16,7 @@ export class ClipsService {
   ) {}
 
   async save(buffer: Buffer, ttl?: number): Promise<{ id: string; key: string }> {
-    const id = uuidv4();
+    const id = randomUUID();
     const key = `clips:${id}`;
     const effectiveTtl = ttl ?? this.cfg.ttlSeconds;
     await this.redis.setex(key, effectiveTtl, buffer);

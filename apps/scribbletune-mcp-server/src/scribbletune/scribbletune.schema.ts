@@ -13,9 +13,12 @@ export const ClipSchema = z
       .string()
       .optional()
       .describe(
-        'Raw notes override — space-separated note names or chord names, e.g. "C4 E4 G4 B4" or "CM FM GM Am". ' +
-        'When provided, bypasses root+mode resolution entirely. ' +
-        'root and mode are then optional and ignored for note resolution.',
+        'Explicit notes or chord names, space-separated; bypasses root/mode/progression (root and mode are not needed). ' +
+        'Notes: <Pitch><Octave>, e.g. "C4 Eb4 G4". ' +
+        'Chords: <Root><Type>_<Octave>, e.g. "Fmaj7_3 Gm11_3 F9th_3 Bm7b5_3"; without _<Octave> octave 4 is used. ' +
+        'Common spellings are accepted and rewritten (F9_3→F9th_3, Fadd9_3→FMadd9_3, CM7→Cmaj7, F_3→FM_3). ' +
+        'Each entry needs one x in pattern. With command=arp, every entry must be a chord and is arpeggiated. ' +
+        'Chord types: scribbletune://docs/chords.',
       ),
 
     // --- scale-based resolution (required when notes is absent) ---
@@ -34,7 +37,9 @@ export const ClipSchema = z
     pattern: z
       .string()
       .describe(
-        'Rhythm pattern: x=hit, -=rest, _=sustain, R=random. E.g. "x-x--x-x". See scribbletune://docs/notes-and-patterns.',
+        'Rhythm pattern: x=hit, -=rest, _=sustain previous hit, R=random note. One character per subdiv step. ' +
+        'Each x plays the next entry and the pattern is NOT repeated: it needs one x per chord (command=chord) ' +
+        'and chords × arpCount x for command=arp, or entries are dropped. E.g. 4 chords at subdiv 4n, one per bar: "x___x___x___x___".',
       ),
     subdiv: z
       .string()
@@ -92,8 +97,12 @@ export const ClipSchema = z
       .describe('Notes per chord for arp command (default 4)'),
     arpOrder: z
       .string()
+      .regex(/^\d+$/, 'arpOrder must contain digits only, e.g. "0123"')
       .optional()
-      .describe('Arp note order as digit string, e.g. "0123" ascending, "3210" descending'),
+      .describe(
+        'Arp note order as digit string; each digit must be less than arpCount. ' +
+          'Default ascending ("0123" for arpCount 4); "3210" descending, "0213" broken.',
+      ),
   })
   .superRefine((data, ctx) => {
     if (!data.notes && (!data.root || !data.mode)) {
@@ -101,6 +110,15 @@ export const ClipSchema = z
         code: z.ZodIssueCode.custom,
         message: 'Either "notes" or both "root" and "mode" must be provided.',
         path: ['notes'],
+      });
+    }
+
+    const arpCount = data.arpCount ?? 4;
+    if (data.arpOrder && [...data.arpOrder].some((d) => Number(d) >= arpCount)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `arpOrder "${data.arpOrder}" uses digits ≥ arpCount (${arpCount}); each digit must be 0–${arpCount - 1}.`,
+        path: ['arpOrder'],
       });
     }
 

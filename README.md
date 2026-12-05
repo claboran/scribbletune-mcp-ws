@@ -192,8 +192,9 @@ Generates a MIDI clip and returns a download key and URL.
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `command` | `riff` \| `chord` \| `arp` | Type of clip: melodic line, chord block, or arpeggio |
-| `root` | string | Root note with octave, e.g. `"G#3"` |
-| `mode` | string | Scale name, e.g. `"minor"`, `"dorian"`, `"phrygian"` |
+| `root` | string | Root note with octave, e.g. `"G#3"` — not needed with `notes` |
+| `mode` | string | Scale name, e.g. `"minor"`, `"dorian"`, `"phrygian"` — not needed with `notes` |
+| `notes` | string | Explicit notes and/or chord names, e.g. `"C4 Eb4 G4"` or `"Gm11_3 C9th_3 Fmaj7_3"` — replaces `root`/`mode`/`progression` |
 | `pattern` | string | Rhythm pattern: `x`=hit `-`=rest `_`=sustain `R`=random |
 | `subdiv` | string | Step duration: `"16n"` `"8n"` `"4n"` `"1m"` … |
 | `progression` | string | Roman numeral scale degrees, e.g. `"I IV V ii"` or `"i VI III VII"` — required for `chord` / `arp`. Use `get-progression` to discover degrees. |
@@ -202,13 +203,17 @@ Generates a MIDI clip and returns a download key and URL.
 | `amp` | number | Max velocity 0–127 |
 | `accent` | string | Accent pattern, e.g. `"x--x"` |
 | `arpCount` | number | Notes per chord for `arp` command (default 4) |
-| `arpOrder` | string | Arp note order, e.g. `"0123"` ascending, `"3210"` descending |
+| `arpOrder` | string | Arp note order, e.g. `"3210"` descending; each digit < `arpCount`. Default ascending (`"0123"`) |
 
-Returns `{ key, downloadUrl, ttlSeconds, meta }`.
+Returns `{ key, downloadUrl, ttlSeconds, meta }`, plus `chordNamesRewritten` and `warnings` when they apply.
 
-> **Pattern vs chord count:** each `x` in the pattern plays the *next* chord in sequence.
-> With 4 chords and `pattern: "x---"` only the first chord sounds.
-> Use `"xxxx"` (or a pattern with as many `x` steps as chords) to hit every chord.
+> **Pattern vs chord count:** each `x` in the pattern plays the *next* chord (or arp note) and the pattern is not repeated.
+> It needs one `x` per chord for `chord`, and chords × `arpCount` for `arp`; with fewer, the rest is dropped and the response carries a warning.
+> With 4 chords, `pattern: "x___x___x___x___"` at `subdiv: "4n"` plays one chord per bar.
+
+> **Chord names in `notes`** use `<Root><Type>_<Octave>`, e.g. `Fmaj7_3`, `Gm11_3`, `F9th_3`. Common spellings are respelled for you
+> (`F9_3`→`F9th_3`, `Fadd9_3`→`FMadd9_3`, `CM7`→`Cmaj7`) and reported in `chordNamesRewritten`; unknown names fail with the list of valid types.
+> A bare `F9` on its own is the *note* F in octave 9, as in Scribbletune.
 
 ### `get-progression`
 
@@ -221,22 +226,22 @@ Resolves scale degrees to chord names. Call this before `generate-clip` when wor
 | `degrees` | string | Space-separated degrees, e.g. `"I IV V ii"` — random if omitted |
 | `count` | number | Number of chords when generating randomly (2–8) |
 
-Returns `{ degrees, progression, chordNames, hint }`. `chordNames` is for reference only — `generate-clip` rejects chord names with a descriptive error.
+Returns `{ degrees, progression, chordNames, hint }`. Pass `progression` together with `root`/`mode`, or pass `chordNames` (optionally edited) as `notes`. Chord names in `progression` are rejected with a descriptive error.
 
 ---
 
 ## MCP resources
 
-The agent reads these before making tool calls to avoid hallucinating invalid parameter values.
+The agent reads these before making tool calls to avoid hallucinating invalid parameter values. They describe **tool parameters** (not the Scribbletune JavaScript API), with ready-to-copy `generate-clip` calls.
 
 | URI | Description |
 |-----|-------------|
-| `scribbletune://docs/overview` | What Scribbletune is, the clip model, riff/chord/arp commands |
-| `scribbletune://docs/clip` | Full `clip()` parameter reference |
-| `scribbletune://docs/notes-and-patterns` | Note naming, octaves, pattern syntax |
-| `scribbletune://docs/scales` | All 80+ valid scale names |
-| `scribbletune://docs/chords` | Chord types and notation |
-| `scribbletune://docs/progression` | Progression API and scale degree tables by mode |
+| `scribbletune://docs/overview` | The two tools, the three ways to choose notes, the rules behind most failed calls, examples |
+| `scribbletune://docs/clip` | Every `generate-clip` parameter and the response fields |
+| `scribbletune://docs/notes-and-patterns` | Note names, the `notes` parameter, pattern syntax, how many `x` a pattern needs |
+| `scribbletune://docs/scales` | All 80+ valid `mode` values |
+| `scribbletune://docs/chords` | Chord names for `notes`, the "th" rule and respellings, every valid chord type |
+| `scribbletune://docs/progression` | `get-progression`, Roman numeral degrees by mode, quirks (`V7` → maj7) |
 | `scribbletune://docs/genre-scale-guide` | Genre → scale, BPM, and pattern recommendations |
 
 ---

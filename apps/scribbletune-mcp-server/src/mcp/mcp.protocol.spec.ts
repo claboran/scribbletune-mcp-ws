@@ -103,7 +103,24 @@ describe('MCP server (Streamable HTTP)', () => {
     const [doc] = read.result.contents;
     expect(doc.mimeType).toBe('text/markdown');
     // Pipes inside table cells must stay escaped or the markdown table breaks.
-    expect(doc.text).toContain('string \\| string[]');
+    expect(doc.text).toContain('`"riff"` \\| `"chord"`');
+  });
+
+  it('documents tool parameters, not the scribbletune JavaScript API', async () => {
+    const { result } = await rpc('resources/list');
+    for (const { uri } of result.resources) {
+      const read = await rpc('resources/read', { uri });
+      const { text } = read.result.contents[0];
+      expect({ uri, js: /clip\(\{|import \{|getChordsByProgression\(/.test(text) }).toEqual({ uri, js: false });
+    }
+  });
+
+  it('lists every chord type scribbletune accepts in the chords doc', async () => {
+    const read = await rpc('resources/read', { uri: 'scribbletune://docs/chords' });
+    const { text } = read.result.contents[0];
+    for (const type of ['M', 'maj7', '9th', 'Madd9', 'm7b5', '6/9', 'b9sus']) {
+      expect(text).toContain(`\`${type}\``);
+    }
   });
 
   it('resolves a progression, applying the schema default for count', async () => {
@@ -149,6 +166,59 @@ describe('MCP server (Streamable HTTP)', () => {
       progression,
     });
     expect(result.isError).toBeFalsy();
+  });
+
+  it('accepts chord names in notes without root/mode and reports respellings', async () => {
+    const result = await callTool('generate-clip', {
+      command: 'chord',
+      notes: 'Gm11_3 F9_3 Fadd9_3 CM7',
+      pattern: 'x___x___x___x___',
+      subdiv: '4n',
+      bpm: 84,
+    });
+    expect(result.isError).toBeFalsy();
+    const body = JSON.parse(result.content[0].text);
+    expect(body.chordNamesRewritten).toEqual(['F9_3 → F9th_3', 'Fadd9_3 → FMadd9_3', 'CM7 → Cmaj7']);
+    expect(body.warnings).toBeUndefined();
+  });
+
+  it('arpeggiates chord names from notes without arpOrder', async () => {
+    const result = await callTool('generate-clip', {
+      command: 'arp',
+      notes: 'Am_3 Fmaj7_3',
+      pattern: 'xxxxxxxx',
+      bpm: 120,
+    });
+    expect(result.isError).toBeFalsy();
+    expect(JSON.parse(result.content[0].text).meta.eventCount).toBe(8);
+  });
+
+  it('warns when the pattern has fewer hits than chords', async () => {
+    const result = await callTool('generate-clip', {
+      command: 'chord',
+      root: 'C3',
+      mode: 'major',
+      progression: 'I V vi IV',
+      pattern: 'x___',
+      bpm: 90,
+    });
+    expect(result.isError).toBeFalsy();
+    const [warning] = JSON.parse(result.content[0].text).warnings;
+    expect(warning).toContain('1 hit(s)');
+    expect(warning).toContain('4 chords');
+  });
+
+  it('rejects arpOrder digits that are not below arpCount', async () => {
+    const result = await callTool('generate-clip', {
+      command: 'arp',
+      notes: 'Am_3',
+      arpCount: 3,
+      arpOrder: '0123',
+      pattern: 'xxx',
+      bpm: 120,
+    });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain('each digit must be 0–2');
   });
 
   it('returns descriptive service errors to the agent instead of masking them', async () => {

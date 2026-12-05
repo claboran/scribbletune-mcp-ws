@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
-  "defaultBase": "master",
+  "defaultBase": "main",
   "analytics": false,
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
@@ -40,5 +40,20 @@
         "targetName": "test"
       }
     }
-  ]
+  ],
+  "affected": {
+    "legacy": true
+  },
+  "targetDefaults": {
+    "test": [
+      {
+        "filter": {
+          "plugin": "@nx/jest/plugin"
+        },
+        "options": {
+          "passWithNoTests": true
+        }
+      }
+    ]
+  }
 }

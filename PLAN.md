@@ -1,6 +1,8 @@
 # Scribbletune MCP Server — Planning Document
 
 > Status: **Draft v4 — updated 2026-04-06**
+>
+> **Update 2026-12-05:** upgraded to NestJS 12, Nx 24 and `@rekog/mcp-nest` 2 (MCP TypeScript SDK v2). MCP now runs as a NestJS microservice strategy (`McpStrategy` + `@McpController`) and the endpoint also serves the stateless `2026-07-28` protocol revision. `nestjs-zod` was replaced by Swagger 12's native Standard Schema support, and `get-progression` now returns a ready-to-use `progression` (degrees) field. Sections 4, 5, 7.2, 8, 9 and 12 are updated to match.
 > Date: 2026-04-06
 
 ---
@@ -71,9 +73,9 @@ No E2E apps — integration is validated manually with the MCP Inspector and dir
 
 ## 4. Transport
 
-- **Streamable HTTP only** — `McpTransportType.STREAMABLE_HTTP`
+- **Streamable HTTP only** — `new StreamableHttpTransport()` in the `McpStrategy` (`mcp.module.ts`), connected in `main.ts` via `app.connectMicroservice({ strategy })`
 - SSE and STDIO explicitly excluded
-- Endpoint: `POST /mcp` (stateless mode, `enableJsonResponse: true`)
+- Endpoint: `POST /mcp` (stateless + JSON responses, the transport defaults); serves the 2025-era protocol and the stateless `2026-07-28` revision
 - Inspector target on `scribbletune-mcp-server`'s `project.json`:  
   `npx @modelcontextprotocol/inspector http://localhost:3000/mcp`
 
@@ -111,7 +113,7 @@ apps/scribbletune-mcp-server/src/
 | Package | Purpose |
 |---------|---------|
 | `scribbletune` | MIDI generation |
-| `@nestjs/axios` | HTTP calls to midi-store |
+| generated `typescript-fetch` client | HTTP calls to midi-store (see README) |
 | `@nestjs/config` | Env config (`MIDI_STORE_URL`) |
 
 ---
@@ -244,8 +246,9 @@ z.object({
 ```json
 {
   "degrees": ["I", "IV", "V", "ii"],
-  "chordNames": "CM FM GM Dm",
-  "hint": "Pass chordNames as the `progression` param of generate-clip with command=chord or command=arp"
+  "progression": "I IV V ii",
+  "chordNames": "CM_4 FM_4 GM_4 Dm_4",
+  "hint": "Pass \"progression\" (the Roman numeral degrees) as the \"progression\" parameter of generate-clip ... chordNames is for reference only"
 }
 ```
 
@@ -257,7 +260,7 @@ This removes a reasoning step from the LLM: it doesn't have to guess what `"I IV
 
 A minimal, focused NestJS app. Single responsibility: store and serve MIDI buffers.
 
-Uses **nestjs-zod** (`nestjs-zod` + `zod`) for all DTOs — no `class-validator`/`class-transformer`.
+Uses plain **zod** schemas for DTOs — no `class-validator`/`class-transformer`. (Originally `nestjs-zod`; replaced in the NestJS 12 upgrade because it has no NestJS 12 release.)
 
 ### Endpoints
 
@@ -294,7 +297,7 @@ apps/scribbletune-midi-store/src/
 │   ├── clips.module.ts
 │   ├── clips.controller.ts      # POST, GET, DELETE /clips
 │   ├── clips.service.ts         # Redis read/write
-│   └── clips.dto.ts             # nestjs-zod DTOs for request/response
+│   └── clips.dto.ts             # zod schemas + inferred types
 └── config/
     └── redis.config.ts
 ```
@@ -306,7 +309,7 @@ apps/scribbletune-midi-store/src/
 | `ioredis` | Redis/Valkey client |
 | `uuid` | Key generation |
 | `@nestjs/config` | Env config |
-| `nestjs-zod` | Zod-based DTOs, no class-validator |
+| `zod` | Schemas for DTOs, rendered into OpenAPI by `@nestjs/swagger` 12 |
 | `@nestjs/platform-express` | Multipart via `multer` |
 | `multer` + `@types/multer` | Multipart file handling |
 
@@ -321,9 +324,7 @@ apps/scribbletune-midi-store/src/
 ```ts
 // main.ts
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { patchNestJsSwagger } from 'nestjs-zod';
-
-patchNestJsSwagger(); // makes nestjs-zod schemas appear in Swagger
+import { zodOpenApiConverter } from './config/zod-openapi.converter';
 
 const config = new DocumentBuilder()
   .setTitle('Scribbletune MIDI Store')
@@ -331,11 +332,13 @@ const config = new DocumentBuilder()
   .setVersion('1.0')
   .build();
 
-const document = SwaggerModule.createDocument(app, config);
+const document = SwaggerModule.createDocument(app, config, {
+  standardSchemaConverter: zodOpenApiConverter,
+});
 SwaggerModule.setup('api', app, document);
 ```
 
-The `patchNestJsSwagger()` call is required because DTOs are Zod-based (nestjs-zod), not class-based — without it, Swagger would see no schema properties.
+Responses are documented with `@ApiResponse({ status: 201, standardSchema: SaveClipResponseSchema })`. Swagger 12 converts Standard Schemas (zod 4) itself, but inlines them; `zodOpenApiConverter` turns a schema tagged with `.meta({ id })` into a named component so the generated client keeps the `SaveClipResponseDto` model.
 
 ### Additional dependencies
 
@@ -400,8 +403,8 @@ npm exec nx run scribbletune-mcp-server:inspect
 | Storage service | Dedicated `scribbletune-midi-store` NestJS app |
 | `POST /clips` format | `multipart/form-data` |
 | Download URL | `PUBLIC_URL` env var on midi-store |
-| DTO style | `nestjs-zod` — no class-validator/class-transformer |
-| Swagger UI | `scribbletune-midi-store` only, at `/api`; `patchNestJsSwagger()` required |
+| DTO style | plain `zod` schemas (Standard Schema) — no class-validator/class-transformer |
+| Swagger UI | `scribbletune-midi-store` only, at `/api`; zod via `standardSchema` + `zodOpenApiConverter` |
 | Local store | Valkey 8 (Redis-compatible) via docker-compose — not Redis |
 | E2E apps | None — validated manually with MCP Inspector + curl |
 | Inspector | `nx` target on mcp-server project |

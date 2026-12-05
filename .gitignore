@@ -45,3 +45,6 @@ Thumbs.db
 
 .nx/polygraph
 open-api-generator-cli/*.jar
+
+.nx/migrate-runs
+.nx/self-healing

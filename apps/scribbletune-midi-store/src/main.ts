@@ -1,8 +1,8 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { cleanupOpenApiDoc } from 'nestjs-zod';
 import { AppModule } from './app/app.module';
+import { zodOpenApiConverter } from './config/zod-openapi.converter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -13,8 +13,10 @@ async function bootstrap() {
     .setDescription('Store and retrieve MIDI clips via Valkey')
     .setVersion('1.0')
     .build();
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, cleanupOpenApiDoc(document), {
+  const document = SwaggerModule.createDocument(app, config, {
+    standardSchemaConverter: zodOpenApiConverter,
+  });
+  SwaggerModule.setup('api', app, document, {
     customSiteTitle: 'Scribbletune MIDI Store API',
     customfavIcon: 'https://nestjs.com/img/logo-small.svg',
     customCss: '.swagger-ui .topbar { display: none }',

@@ -10,12 +10,12 @@
       "cache": false,
       "options": {
         "command": "webpack-cli build",
-        "args": ["--node-env=production"],
+        "args": ["--config-node-env=production", "--mode=production"],
         "cwd": "apps/scribbletune-mcp-server"
       },
       "configurations": {
         "development": {
-          "args": ["--node-env=development"]
+          "args": ["--config-node-env=development", "--mode=development"]
         }
       }
     },
@@ -64,18 +64,18 @@
         }
       }
     },
-    "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
-      "options": {
-        "jestConfig": "apps/scribbletune-mcp-server/jest.config.cts",
-        "passWithNoTests": true
-      }
-    },
     "inspect": {
       "executor": "nx:run-commands",
       "options": {
         "command": "npx @modelcontextprotocol/inspector http://localhost:3000/mcp"
+      }
+    },
+    "test": {
+      "options": {
+        "env": {
+          "...": true,
+          "NODE_OPTIONS": "--experimental-vm-modules"
+        }
       }
     }
   }

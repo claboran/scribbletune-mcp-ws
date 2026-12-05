@@ -299,6 +299,33 @@ describe('ScribbletunService', () => {
       };
       expect(() => service.generateBuffer(params)).toThrow(/progression/i);
     });
+
+    it('rejects chord names in progression with a descriptive error', () => {
+      const params: ClipParams = {
+        command: 'chord',
+        root: 'C4',
+        mode: 'major',
+        pattern: 'xxxx',
+        bpm: 120,
+        progression: 'CM_4 FM_4 GM_4',
+      };
+      expect(() => service.generateBuffer(params)).toThrow(/Roman numeral.*Invalid: CM_4 FM_4 GM_4/);
+    });
+
+    it.each(['I IV V ii', 'i iv v', 'ii° V7 I', 'vii°7 VI i'])(
+      'accepts Roman numeral progression "%s"',
+      (progression) => {
+        const params: ClipParams = {
+          command: 'chord',
+          root: 'C4',
+          mode: 'major',
+          pattern: 'xxxx',
+          bpm: 120,
+          progression,
+        };
+        expect(() => service.generateBuffer(params)).not.toThrow();
+      },
+    );
   });
 
   // ── 8. ClipSchema validation — amp guard ──────────────────────────────────

@@ -43,5 +43,17 @@
   ],
   "affected": {
     "legacy": true
+  },
+  "targetDefaults": {
+    "test": [
+      {
+        "filter": {
+          "plugin": "@nx/jest/plugin"
+        },
+        "options": {
+          "passWithNoTests": true
+        }
+      }
+    ]
   }
 }

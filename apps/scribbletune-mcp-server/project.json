@@ -10,12 +10,12 @@
       "cache": false,
       "options": {
         "command": "webpack-cli build",
-        "args": ["--node-env=production"],
+        "args": ["--config-node-env=production", "--mode=production"],
         "cwd": "apps/scribbletune-mcp-server"
       },
       "configurations": {
         "development": {
-          "args": ["--node-env=development"]
+          "args": ["--config-node-env=development", "--mode=development"]
         }
       }
     },

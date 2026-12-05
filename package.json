@@ -71,5 +71,14 @@
     "typescript-eslint": "8.74.0",
     "webpack": "5.113.0",
     "webpack-cli": "7.3.1"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.6.0": true,
+    "@scarf/scarf@1.4.0": true,
+    "@swc/core@1.15.47": true,
+    "cpu-features@0.0.10": true,
+    "nx@24.1.1": true,
+    "protobufjs@7.6.6": true,
+    "ssh2@1.17.0": true
   }
 }

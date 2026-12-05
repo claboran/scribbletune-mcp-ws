@@ -208,6 +208,87 @@ describe('ScribbletunService', () => {
     });
   });
 
+  // ── 4b. Arpeggio without arpOrder ─────────────────────────────────────────
+  // Regression: an omitted arpOrder used to reach scribbletune as
+  // `order: undefined` and fail with "Cannot decode chord".
+  describe('Arpeggio I IV in C major without arpOrder (default ascending)', () => {
+    const params: ClipParams = {
+      command: 'arp',
+      root: 'C4',
+      mode: 'major',
+      progression: 'I IV',
+      pattern: 'xxxx',
+      subdiv: '16n',
+      bpm: 120,
+    };
+
+    it('does not throw', () => {
+      expect(() => service.generateBuffer(params)).not.toThrow();
+    });
+
+    it('arpeggiates ascending by default (first hits C E G)', () => {
+      const { buffer } = service.generateBuffer(params);
+      const pitches = noteOns(parse(buffer))
+        .slice(0, 3)
+        .map((e) => e.noteNumber);
+      expect(pitches.map((p) => p % 12)).toEqual([0, 4, 7]);
+      expect(pitches[0]).toBeLessThan(pitches[1]);
+      expect(pitches[1]).toBeLessThan(pitches[2]);
+    });
+
+    it('warns that 4 hits only cover half of the 8 arp notes', () => {
+      const { warnings } = service.generateBuffer(params);
+      expect(warnings).toEqual([expect.stringContaining('4 hit(s) (x/R) but the clip has 8 arp notes')]);
+    });
+  });
+
+  // ── 4c. Chord names in notes ───────────────────────────────────────────────
+  describe('Chord names in notes (no root/mode)', () => {
+    const base = { bpm: 90, subdiv: '4n' } as const;
+
+    it('plays F9_3 as an F9 chord in octave 3, not the note F9', () => {
+      const { buffer, rewrites } = service.generateBuffer({
+        ...base,
+        command: 'chord',
+        notes: 'F9_3',
+        pattern: 'x',
+      });
+      // F9 chord: F A C Eb G, all within octaves 3–4 (the note F9 would be MIDI 125+)
+      const ons = noteOns(parse(buffer));
+      expect(ons.map((e) => e.noteNumber % 12).sort((a, b) => a - b)).toEqual([0, 3, 5, 7, 9]);
+      expect(Math.max(...ons.map((e) => e.noteNumber))).toBeLessThan(84);
+      expect(rewrites).toEqual(['F9_3 → F9th_3']);
+    });
+
+    it('arpeggiates chord names with command=arp', () => {
+      const { eventCount, warnings } = service.generateBuffer({
+        ...base,
+        command: 'arp',
+        notes: 'Am_3 Fmaj7_3',
+        arpCount: 3,
+        pattern: 'xxxxxx',
+      });
+      expect(eventCount).toBe(6);
+      expect(warnings).toEqual([]);
+    });
+
+    it('rejects single notes with command=arp', () => {
+      expect(() =>
+        service.generateBuffer({ ...base, command: 'arp', notes: 'C4 E4', pattern: 'xx' }),
+      ).toThrow(/needs chord names only/);
+    });
+
+    it('warns when chords are dropped by a short pattern', () => {
+      const { warnings } = service.generateBuffer({
+        ...base,
+        command: 'chord',
+        notes: 'CM_3 FM_3 GM_3',
+        pattern: 'x-x-',
+      });
+      expect(warnings).toEqual([expect.stringContaining('2 hit(s) (x/R) but the clip has 3')]);
+    });
+  });
+
   // ── 5. Sub bass — D#1 whole note, single note, very low pitch ─────────────
   // D#1 = MIDI note 27 (C1=24, D1=26, D#1=27).
   // Pattern "x_" with subdiv "1m" places one sustained hit per bar.

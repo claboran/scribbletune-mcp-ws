@@ -21,9 +21,10 @@ export class ClipGeneratorTool {
   @Tool({
     name: 'generate-clip',
     description:
-      'Generate a MIDI clip from a musical description. Returns a key and download URL. ' +
-      'Consult scribbletune://docs/overview before calling. ' +
-      'For chord/arp commands consider calling get-progression first.',
+      'Generate a MIDI clip and return a download URL. Either give root+mode (riff from the scale; ' +
+      'chord/arp from a Roman numeral "progression", see get-progression) or give explicit "notes"/chord names. ' +
+      'The pattern needs one x per chord (chord) or chords × arpCount x (arp). ' +
+      'Parameter guide: scribbletune://docs/overview.',
     parameters: ClipSchema,
   })
   async generate(@Payload() params: z.infer<typeof ClipSchema>) {
@@ -31,7 +32,7 @@ export class ClipGeneratorTool {
       `generate-clip: command=${params.command} root=${params.root ?? '(custom notes)'} mode=${params.mode ?? '(custom notes)'} bpm=${params.bpm}`,
     );
 
-    const { buffer, eventCount } = this.scribbletun.generateBuffer(params);
+    const { buffer, eventCount, warnings, rewrites } = this.scribbletun.generateBuffer(params);
     const stored = await this.midiStore.saveClip(buffer);
 
     return {
@@ -45,6 +46,9 @@ export class ClipGeneratorTool {
         bpm: params.bpm,
         eventCount,
       },
+      // Only present when relevant, so the agent notices them.
+      ...(rewrites.length > 0 && { chordNamesRewritten: rewrites }),
+      ...(warnings.length > 0 && { warnings }),
     };
   }
 }

@@ -54,8 +54,9 @@ export class ProgressionTool {
       chordNames,
       hint:
         'Pass "progression" (the Roman numeral degrees) as the "progression" parameter of ' +
-        'generate-clip with command=chord or command=arp. chordNames is for reference only; ' +
-        'generate-clip does not accept chord names.',
+        'generate-clip with command=chord or command=arp, together with root and mode. ' +
+        'Alternatively pass chordNames (edited if you like, e.g. to add extensions) as "notes" instead. ' +
+        'Never put chord names in "progression".',
     };
   }
 }

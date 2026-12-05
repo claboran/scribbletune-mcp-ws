@@ -108,6 +108,18 @@ This launches the [@modelcontextprotocol/inspector](https://github.com/modelcont
 
 ![MCP Inspector showing generate-clip and get-progression tools connected to the local server](doc-images/using-mcp-inspector.png)
 
+### Connect Claude Code
+
+With the stack running, register the server with [Claude Code](https://docs.claude.com/en/docs/claude-code/mcp):
+
+```bash
+claude mcp add --transport http scribbletune http://localhost:3000/mcp
+```
+
+This adds it for the current project only (the default `local` scope). Add `--scope user` to use it in every project, or `--scope project` to write a shared `.mcp.json` into the repo. Check the connection with `claude mcp list` or `/mcp` inside a session, then ask for a clip, e.g. *"Write a 2-bar deep house bassline in F minor at 124 BPM"*. Remove it again with `claude mcp remove scribbletune`.
+
+The download link points at `localhost:3001`, so Claude Code and your DAW need to run on the same machine as the stack.
+
 ### Build
 
 ```bash
@@ -402,6 +414,7 @@ Each test runs against a clean store — `redis.flushdb()` is called in `afterEa
 - [x] Docker Compose setup for full local stack
 - [x] Wire generated OpenAPI client into `scribbletune-mcp-server` (replace handcrafted `MidiStoreClient`)
 - [ ] Multi-clip session tool — generate bass, chords, and melody in a single call
+- [x] Claude Code configuration (see [Connect Claude Code](#connect-claude-code))
 - [ ] Example agent system prompts and Claude Desktop configuration
 - [ ] Ghost note support — allow intentionally low `amp` values (< 20) for ghost notes and subtle velocity layers, with an explicit `ghostNotes: true` flag to distinguish musical intent from accidental misconfiguration
 

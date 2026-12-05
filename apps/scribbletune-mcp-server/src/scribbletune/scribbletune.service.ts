@@ -80,7 +80,13 @@ export class ScribbletunService {
     const chords = getChordsByProgression(`${root} ${mode}`, prog);
 
     if (command === 'arp') {
-      return arp({ chords, count: params.arpCount ?? 4, order: params.arpOrder });
+      // scribbletune treats an explicit `order: undefined` as set and fails
+      // with "Cannot decode chord", so only pass order when it was given.
+      return arp({
+        chords,
+        count: params.arpCount ?? 4,
+        ...(params.arpOrder ? { order: params.arpOrder } : {}),
+      });
     }
 
     return chords;

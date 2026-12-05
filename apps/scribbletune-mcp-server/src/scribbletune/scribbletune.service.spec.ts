@@ -208,6 +208,35 @@ describe('ScribbletunService', () => {
     });
   });
 
+  // ── 4b. Arpeggio without arpOrder ─────────────────────────────────────────
+  // Regression: an omitted arpOrder used to reach scribbletune as
+  // `order: undefined` and fail with "Cannot decode chord".
+  describe('Arpeggio I IV in C major without arpOrder (default ascending)', () => {
+    const params: ClipParams = {
+      command: 'arp',
+      root: 'C4',
+      mode: 'major',
+      progression: 'I IV',
+      pattern: 'xxxx',
+      subdiv: '16n',
+      bpm: 120,
+    };
+
+    it('does not throw', () => {
+      expect(() => service.generateBuffer(params)).not.toThrow();
+    });
+
+    it('arpeggiates ascending by default (first hits C E G)', () => {
+      const { buffer } = service.generateBuffer(params);
+      const pitches = noteOns(parse(buffer))
+        .slice(0, 3)
+        .map((e) => e.noteNumber);
+      expect(pitches.map((p) => p % 12)).toEqual([0, 4, 7]);
+      expect(pitches[0]).toBeLessThan(pitches[1]);
+      expect(pitches[1]).toBeLessThan(pitches[2]);
+    });
+  });
+
   // ── 5. Sub bass — D#1 whole note, single note, very low pitch ─────────────
   // D#1 = MIDI note 27 (C1=24, D1=26, D#1=27).
   // Pattern "x_" with subdiv "1m" places one sustained hit per bar.

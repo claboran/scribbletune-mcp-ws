@@ -25,12 +25,12 @@ No coding required on your end. The agent handles the translation from musical i
 
 ## Features
 
-- **Streamable HTTP transport** — stateless MCP over HTTP, compatible with any MCP client (Claude Desktop, custom agents, etc.)
+- **Streamable HTTP transport** — stateless MCP over HTTP; one endpoint serves both the 2025-era protocol (`initialize` handshake) and the stateless `2026-07-28` revision, so it works with older and current MCP clients (Claude Desktop, Claude Code, custom agents, etc.)
 - **`generate-clip` tool** — generate a MIDI clip from a musical description (riff, chord progression, or arpeggio)
 - **`get-progression` tool** — resolve scale degrees to chord names before generating a clip
 - **7 MCP resources** — Scribbletune concept documentation as Markdown so the agent understands notes, patterns, scales, chords, progressions, and genre-specific guidance out of the box
 - **MIDI store service** — dedicated NestJS service backed by [Valkey](https://valkey.io/) for storing and serving MIDI files with Swagger UI
-- Built with [NestJS](https://nestjs.com/), [@rekog/mcp-nest](https://github.com/rekog-labs/MCP-Nest), and [Nx](https://nx.dev/)
+- Built with [NestJS](https://nestjs.com/) 12, [@rekog/mcp-nest](https://github.com/rekog-labs/MCP-Nest) 2 (on the MCP TypeScript SDK v2), and [Nx](https://nx.dev/) 24
 
 ---
 
@@ -60,8 +60,9 @@ User downloads .mid → imports into DAW
 
 ### Prerequisites
 
-- Node.js 20+
-- npm
+- Node.js 24.9+ (the apps themselves run on 20.19+, but Jest needs 24.9+ to load the ESM-only NestJS 12 packages)
+- npm 11+
+- Docker (for Valkey and the midi-store integration tests)
 
 ### Install
 
@@ -199,7 +200,7 @@ Returns `{ key, downloadUrl, ttlSeconds, meta }`.
 
 ### `get-progression`
 
-Resolves scale degrees to chord names for human reference. Call this before `generate-clip` when working with `chord` or `arp` commands — then pass the returned **degrees** (not the chord names) as the `progression` parameter. Not needed for basslines or melodic riffs.
+Resolves scale degrees to chord names. Call this before `generate-clip` when working with `chord` or `arp` commands — then pass the returned **`progression`** string (the Roman numeral degrees, not the chord names) as `generate-clip`'s `progression` parameter. Not needed for basslines or melodic riffs.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
@@ -208,7 +209,7 @@ Resolves scale degrees to chord names for human reference. Call this before `gen
 | `degrees` | string | Space-separated degrees, e.g. `"I IV V ii"` — random if omitted |
 | `count` | number | Number of chords when generating randomly (2–8) |
 
-Returns `{ degrees, chordNames, hint }`.
+Returns `{ degrees, progression, chordNames, hint }`. `chordNames` is for reference only — `generate-clip` rejects chord names with a descriptive error.
 
 ---
 
@@ -307,7 +308,7 @@ container-backed integration tests for the storage layer.
 ### Running the tests
 
 ```bash
-npm run mcp:test    # ScribbletunService — MIDI generation (Jest, no Docker needed)
+npm run mcp:test    # ScribbletunService + MCP protocol tests (Jest, no Docker needed)
 npm run store:test  # ClipsService + ClipsController — Valkey integration (requires Docker)
 ```
 
@@ -338,6 +339,24 @@ to make structural assertions on the binary output.
 > the length of the progression array; and the `get-progression` tool returns chord names
 > for human reference — the **degrees** are what flows into `generate-clip`.
 > All three are now corrected in the schema, MCP resources, and this README.
+
+### MCP server — protocol (`mcp:test`)
+
+Tests live in `apps/scribbletune-mcp-server/src/mcp/mcp.protocol.spec.ts`.
+
+The real `ScribbletuneMcpModule` and its `McpStrategy` are booted on a random port and
+driven with plain JSON-RPC over Streamable HTTP; only the midi-store client is faked.
+
+| Test | What is verified |
+|------|-----------------|
+| `initialize` | Server info, tools/resources capabilities, agent `instructions` |
+| `tools/list` | Both tools and their required input fields |
+| `resources/list` / `resources/read` | All 7 docs, `text/markdown`, markdown table pipes stay escaped |
+| `get-progression` | Schema defaults are applied (`count`) |
+| `generate-clip` | MIDI buffer (`MThd`) is handed to the store, download URL returned |
+| Degrees round trip | `get-progression`'s `progression` output is accepted by `generate-clip` |
+| Error surfacing | Service errors reach the agent verbatim (`isError: true`), not masked |
+| Argument validation | Zod errors name the offending fields |
 
 ### MIDI store — Valkey integration (`store:test`)
 

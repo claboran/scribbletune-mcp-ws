@@ -40,5 +40,8 @@
         "targetName": "test"
       }
     }
-  ]
+  ],
+  "affected": {
+    "legacy": true
+  }
 }

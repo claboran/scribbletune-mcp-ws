@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { parseMidi } from 'midi-file';
 import type { AddressInfo } from 'node:net';
 import { MidiStoreClient } from '../midi-store/midi-store.client';
 import { mcpStrategy, ScribbletuneMcpModule } from './mcp.module';
@@ -191,6 +192,21 @@ describe('MCP server (Streamable HTTP)', () => {
     });
     expect(result.isError).toBeFalsy();
     expect(JSON.parse(result.content[0].text).meta.eventCount).toBe(8);
+  });
+
+  it('plays every note of the padded triad arpeggio from the overview doc', async () => {
+    const read = await rpc('resources/read', { uri: 'scribbletune://docs/overview' });
+    const example = read.result.contents[0].text
+      .split('\n')
+      .find((line: string) => line.includes('"arpCount": 3'));
+    savedBuffers.length = 0;
+    const result = await callTool('generate-clip', JSON.parse(example));
+    expect(result.isError).toBeFalsy();
+    const body = JSON.parse(result.content[0].text);
+    expect(body.meta.eventCount).toBe(16); // steps, rests included: one full bar at 16n
+    expect(body.warnings).toBeUndefined();
+    const events = parseMidi(new Uint8Array(savedBuffers[0])).tracks.flat();
+    expect(events.filter((e) => e.type === 'noteOn' && e.velocity > 0)).toHaveLength(6);
   });
 
   it('warns when the pattern has fewer hits than chords', async () => {

@@ -32,6 +32,8 @@ All docs describe **tool parameters**, not the Scribbletune JavaScript API.
 3. **\`progression\` takes degrees** (\`"ii V I"\`), never chord names. Chord names go in \`notes\`.
 4. **\`arpOrder\` digits** must each be less than \`arpCount\` (default 4 → digits 0–3).
 5. **\`amp\` is a MIDI velocity** (0–127, use 70–100), not a 0–1 multiplier.
+6. **Fill whole bars** so the clip loops: 16 steps per bar at \`16n\`, 8 at \`8n\`, 4 at \`4n\`. When the hits do not
+   fill the last bar, add rests (\`-\`). The server does not do this for you.
 
 ## Examples
 
@@ -53,6 +55,11 @@ Jazz pad from chord names (no root/mode):
 Arpeggio, 2 chords × 4 notes = 8 hits:
 \`\`\`json
 { "command": "arp", "notes": "Am_3 Fmaj7_3", "arpCount": 4, "arpOrder": "0123", "pattern": "xxxxxxxx", "subdiv": "8n", "bpm": 120 }
+\`\`\`
+
+Triad arpeggio, 2 chords × 3 notes = 6 hits, rests fill the bar to 16 steps:
+\`\`\`json
+{ "command": "arp", "notes": "Dm_3 Bbmaj7_3", "arpCount": 3, "arpOrder": "012", "pattern": "x-x-x---x-x-x---", "subdiv": "16n", "bpm": 122 }
 \`\`\`
 
 ## Docs
@@ -182,6 +189,7 @@ Every \`x\`/\`R\` consumes the next entry. The pattern is played **once and not 
 | 4 chords, one per bar | \`"xxxx"\` | \`1m\` |
 | 4 chords, two bars each | \`"x_______x_______x_______x_______"\` | \`4n\` |
 | Arp, 4 chords × 4 notes, one chord per bar | \`"xxxxxxxxxxxxxxxx"\` | \`4n\` |
+| Triad arp, 2 chords × 3 notes, rests fill the bar | \`"x-x-x---x-x-x---"\` | \`16n\` |
 | Arp, 2 chords × 8 notes | 16 × \`x\` | \`8n\` |
 | Straight 8ths | \`"xxxxxxxx"\` | \`8n\` |
 | Off-beat house bass | \`"-x-x-x-x"\` | \`8n\` |
